@@ -184,6 +184,19 @@ public class UpgradeRow extends InteractAbleWidget {
     }
 
     private Component buildLevelLabel() {
+        if (upgrade.max() == currentLevel) {
+            return Component.translatable(
+                    "tmnextlevel.ui.row.level.max",
+                    currentLevel
+            );
+        }
+        if (upgrade.max() == currentLevel + pendingLevels) {
+            return Component.translatable(
+                    "tmnextlevel.ui.row.level.max.pending",
+                    currentLevel,
+                    currentLevel + pendingLevels
+            );
+        }
         if (currentLevel == 0 && pendingLevels == 0) {
             return Component.translatable("tmnextlevel.ui.row.level.none");
         } else if (pendingLevels > 0) {

@@ -53,16 +53,16 @@ public class UpgradeEditOption implements EditOption {
     }
 
     private boolean hasUpgrades(ItemStack itemStack, Player player) {
-        List<ModuleInstance> modules = ItemModule.getModules(itemStack).allSubModules();
+        List<ModuleInstance> modules = ItemModule.getModules(itemStack).getFlatList();
 
         for (ModuleInstance instance : modules) {
-            ConditionManager.ConditionContext ctx = ConditionManager.playerContext(instance, player, instance.properties);
+            ConditionManager.ConditionContext ctx = ConditionManager.playerContext(instance, player, instance.cache().getInitializedProperties());
 
             Map<ResourceLocation, Integer> upgradeMap = Map.of();
             List<Upgrade> existingUpgrades = new ArrayList<>();
-            if (instance.moduleData.containsKey(Upgrade.UPGRADE_ID)) {
+            if (instance.data().containsKey(Upgrade.UPGRADE_ID)) {
                 var decodeResult = Upgrade.MODULE_UPGRADE_ID_CODEC
-                        .decode(JsonOps.INSTANCE, instance.moduleData.get(Upgrade.UPGRADE_ID))
+                        .decode(JsonOps.INSTANCE, instance.data().get(Upgrade.UPGRADE_ID))
                         .result();
                 if (decodeResult.isPresent()) {
                     upgradeMap = decodeResult.get().getFirst();
@@ -129,10 +129,10 @@ public class UpgradeEditOption implements EditOption {
 
     public static int getTotalUpgradeLevel(ItemStack stack) {
         int total = 0;
-        for (ModuleInstance instance : ItemModule.getModules(stack).allSubModules()) {
-            if (instance.moduleData.containsKey(Upgrade.UPGRADE_ID)) {
+        for (ModuleInstance instance : ItemModule.getModules(stack).getFlatList()) {
+            if (instance.data().containsKey(Upgrade.UPGRADE_ID)) {
                 var decodeResult = Upgrade.MODULE_UPGRADE_ID_CODEC
-                        .decode(JsonOps.INSTANCE, instance.moduleData.get(Upgrade.UPGRADE_ID))
+                        .decode(JsonOps.INSTANCE, instance.data().get(Upgrade.UPGRADE_ID))
                         .result();
                 if (decodeResult.isPresent()) {
                     Map<ResourceLocation, Integer> map = decodeResult.get().getFirst();

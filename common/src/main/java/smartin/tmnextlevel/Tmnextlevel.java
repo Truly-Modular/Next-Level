@@ -8,9 +8,11 @@ import com.redpxnda.nucleus.config.ConfigBuilder;
 import com.redpxnda.nucleus.config.ConfigManager;
 import com.redpxnda.nucleus.config.ConfigType;
 import dev.architectury.event.events.common.CommandRegistrationEvent;
+import dev.architectury.event.events.common.LifecycleEvent;
 import io.netty.handler.codec.DecoderException;
 import net.minecraft.resources.ResourceLocation;
 import smartin.miapi.Miapi;
+import smartin.miapi.datapack.ReloadHandlerBuilder;
 import smartin.miapi.datapack.ReloadHelpers;
 import smartin.miapi.events.MiapiEvents;
 import smartin.miapi.item.modular.PropertyResolver;
@@ -29,21 +31,26 @@ public final class Tmnextlevel {
     public static final String MOD_ID = "tmnextlevel";
 
     public static void init() {
-        ReloadHelpers.registerReloadHandler(
-                "miapi/upgrade",
-                Upgrade.UPGRADE_MIAPI_REGISTRY,
-                Upgrade.CODEC,
-                0.0f
-        );
+        ReloadHandlerBuilder
+                .builder("miapi/upgrade")
+                .codec(Upgrade.CODEC, ((b, id, upgrade, registryAccess) -> {
+                    ResourceLocation shortId = Miapi.id(id.toString()
+                            .replaceFirst("miapi/upgrade/", "")
+                            .replaceFirst(".json", ""));
+                    Upgrade.UPGRADE_MIAPI_REGISTRY.register(shortId, upgrade);
+                }))
+                .clear(Upgrade.UPGRADE_MIAPI_REGISTRY::clear)
+                .syncToClient(true)
+                .register();
 
         RegistryInventory.EDIT_OPTION_MIAPI_REGISTRY.register(Miapi.id("module_upgrades"), new UpgradeEditOption());
         RegistryInventory.MODULE_PROPERTY_MIAPI_REGISTRY.register(ResourceLocation.fromNamespaceAndPath(MOD_ID, "runtime_upgrade_transfer_property"), new UpgradeProperty());
 
         StatResolver.registerResolver("module_upgrade", (data, instance) -> {
-            if (instance.moduleData.containsKey(Upgrade.UPGRADE_ID)) {
+            if (instance.data().containsKey(Upgrade.UPGRADE_ID)) {
                 ResourceLocation id = Miapi.id(data.replaceFirst("\\.", ":"));
 
-                var levelMap = Upgrade.MODULE_UPGRADE_ID_CODEC.decode(JsonOps.INSTANCE, instance.moduleData.get(Upgrade.UPGRADE_ID)).getOrThrow(
+                var levelMap = Upgrade.MODULE_UPGRADE_ID_CODEC.decode(JsonOps.INSTANCE, instance.data().get(Upgrade.UPGRADE_ID)).getOrThrow(
                         (s) -> new DecoderException("Could not decode UpgradeID " + s));
                 return levelMap.getFirst().getOrDefault(id, 0);
 
@@ -56,34 +63,37 @@ public final class Tmnextlevel {
                         itemStack.update(Upgrade.COMPONENT, 0, (old) -> old + damage));
 
 
-        PropertyResolver.register(Miapi.id(MOD_ID, "upgrade"), (moduleInstance, oldMap) -> {
-            AtomicReference<Map<ModuleProperty<?>, Object>> map = new AtomicReference<>(new ConcurrentHashMap<>(oldMap));
-            var json = moduleInstance.moduleData.get(Upgrade.UPGRADE_ID);
 
-            if (json != null) {
-                Upgrade.MODULE_UPGRADE_ID_CODEC.parse(JsonOps.INSTANCE, json).result().ifPresent(upgrades -> {
-                    for (ResourceLocation upgradeId : upgrades.keySet()) {
-                        int level = upgrades.get(upgradeId);
-                        Upgrade upgrade = Upgrade.UPGRADE_MIAPI_REGISTRY.get(upgradeId);
-                        if (upgrade != null) {
-                            PropertyHolder selectedHolder = null;
-                            int bestLevel = Integer.MIN_VALUE;
-                            for (Map.Entry<Integer, PropertyHolder> entry : upgrade.properties().entrySet()) {
-                                int keyLevel = entry.getKey();
-                                if (keyLevel <= level && keyLevel > bestLevel) {
-                                    bestLevel = keyLevel;
-                                    selectedHolder = entry.getValue();
+        LifecycleEvent.SETUP.register(()->{
+            PropertyResolver.register(Miapi.id(MOD_ID, "upgrade"), (moduleInstance, oldMap) -> {
+                AtomicReference<Map<ModuleProperty<?>, Object>> map = new AtomicReference<>(new ConcurrentHashMap<>(oldMap));
+                var json = moduleInstance.data().get(Upgrade.UPGRADE_ID);
+
+                if (json != null) {
+                    Upgrade.MODULE_UPGRADE_ID_CODEC.parse(JsonOps.INSTANCE, json).result().ifPresent(upgrades -> {
+                        for (ResourceLocation upgradeId : upgrades.keySet()) {
+                            int level = upgrades.get(upgradeId);
+                            Upgrade upgrade = Upgrade.UPGRADE_MIAPI_REGISTRY.get(upgradeId);
+                            if (upgrade != null) {
+                                PropertyHolder selectedHolder = null;
+                                int bestLevel = Integer.MIN_VALUE;
+                                for (Map.Entry<Integer, PropertyHolder> entry : upgrade.properties().entrySet()) {
+                                    int keyLevel = entry.getKey();
+                                    if (keyLevel <= level && keyLevel > bestLevel) {
+                                        bestLevel = keyLevel;
+                                        selectedHolder = entry.getValue();
+                                    }
+                                }
+                                if (selectedHolder != null) {
+                                    map.set(selectedHolder.applyHolder(map.get(), Optional.of(upgrade.name())));
                                 }
                             }
-                            if (selectedHolder != null) {
-                                map.set(selectedHolder.applyHolder(map.get(), Optional.of(upgrade.name())));
-                            }
                         }
-                    }
-                });
-            }
-            return map.get();
-        }, List.of(Miapi.id("skin")));
+                    });
+                }
+                return map.get();
+            }, List.of(Miapi.id("skin")));
+        });
 
         CommandRegistrationEvent.EVENT.register((serverCommandSourceCommandDispatcher, registryAccess, listener) -> {
             XpCommands.register(serverCommandSourceCommandDispatcher);
@@ -93,7 +103,7 @@ public final class Tmnextlevel {
                         .automatic(NextLevelConfig.class)
                         .automaticScreen()
                         .type(ConfigType.SERVER_CLIENT_SYNCED)
-                        .id(ResourceLocation.fromNamespaceAndPath(MOD_ID,"config"))
+                        .id(ResourceLocation.fromNamespaceAndPath(MOD_ID, "config"))
                         .fileLocation("tm_next_level")
                         .creator(NextLevelConfig::new)
                         .updateListener((s) -> {

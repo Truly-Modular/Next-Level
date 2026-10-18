@@ -40,7 +40,6 @@ public record UpgradeBatch(List<UpgradeSelection> selections) {
         ItemStack stack = baseStack.copy();
         ModuleInstance moduleInstance = ItemModule.getModules(stack).copy();
         moduleInstance.writeToItem(stack);
-        moduleInstance.clearCaches();
 
         int currentXp = UpgradeEditOption.getItemXP(stack);
         int totalLevel = UpgradeEditOption.getTotalUpgradeLevel(stack);
@@ -57,13 +56,13 @@ public record UpgradeBatch(List<UpgradeSelection> selections) {
 
             // Condition check
             ConditionManager.ConditionContext ctx =
-                    ConditionManager.playerContext(instance, player, instance.properties);
+                    ConditionManager.playerContext(instance, player, instance.cache().getInitializedProperties());
             if (!upgrade.condition().isAllowed(ctx)) continue;
 
             // Resolve current upgrade map
             Map<ResourceLocation, Integer> upgradeMap = new HashMap<>();
-            if (instance.moduleData.containsKey(Upgrade.UPGRADE_ID)) {
-                Upgrade.MODULE_UPGRADE_ID_CODEC.decode(JsonOps.INSTANCE, instance.moduleData.get(Upgrade.UPGRADE_ID))
+            if (instance.data().containsKey(Upgrade.UPGRADE_ID)) {
+                Upgrade.MODULE_UPGRADE_ID_CODEC.decode(JsonOps.INSTANCE, instance.data().get(Upgrade.UPGRADE_ID))
                         .result()
                         .ifPresent(pair -> upgradeMap.putAll(pair.getFirst()));
             }
@@ -92,15 +91,13 @@ public record UpgradeBatch(List<UpgradeSelection> selections) {
             upgradeMap.put(selection.upgradeId(), currentLevel + selection.levels());
 
             // Write upgrade map back
-            instance.moduleData.put(
-                    Upgrade.UPGRADE_ID,
-                    Upgrade.MODULE_UPGRADE_ID_CODEC.encodeStart(JsonOps.INSTANCE, upgradeMap).getOrThrow()
-            );
-            instance.getRoot().clearCaches();
-            instance.getRoot().writeToItem(stack);
-        }
+            var mutable = instance.asMutable();
+            mutable.setData(Upgrade.UPGRADE_ID,
+                    Upgrade.MODULE_UPGRADE_ID_CODEC.encodeStart(JsonOps.INSTANCE, upgradeMap).getOrThrow());
+            mutable.toRecord().getRoot().writeToItem(stack);
 
-        moduleInstance.clearCaches();
+
+        }
 
         // Update XP on the stack
         UpgradeEditOption.setItemXP(stack, currentXp);

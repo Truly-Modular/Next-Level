@@ -1,5 +1,5 @@
 ## 1.0 Truly Modular Next Level
-- xp gain system based on durability loss
+  - xp gain system based on durability loss
   - **Arsenal**
   - Weapons 
     - sharp (damage)

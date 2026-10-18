@@ -17,6 +17,8 @@
     "tmnextlevel.ui.row.level": "Level %s",
     "tmnextlevel.ui.row.level.pending": "Level %s → %s",
     "tmnextlevel.ui.row.level.none": "Not unlocked",
+    "tmnextlevel.ui.row.level.max": "Level %s (Max)",
+    "tmnextlevel.ui.row.level.max.pending": "Level %s → %s (Max)",
 
     "miapi.upgrade.hover.1": "XP : [%s/%s]",
     "miapi.upgrade.hover.2": "Available Levels : %s",

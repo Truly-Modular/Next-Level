@@ -162,16 +162,15 @@ public class UpgradeEditView extends InteractAbleWidget {
     private void populateUpgrades() {
         upgradeWidgets.clear();
         ItemStack itemStack = context.getItemstack();
-        List<ModuleInstance> modules = ItemModule.getModules(itemStack).allSubModules();
+        List<ModuleInstance> modules = ItemModule.getModules(itemStack).getFlatList();
 
-        // 🔑 Collect all installed upgrades across all ModuleInstances first
         Set<ResourceLocation> globallyInstalled = new HashSet<>();
         Map<ResourceLocation, Integer> allUpgradeLevels = new HashMap<>();
 
         for (ModuleInstance instance : modules) {
-            if (instance.moduleData.containsKey(Upgrade.UPGRADE_ID)) {
+            if (instance.data().containsKey(Upgrade.UPGRADE_ID)) {
                 var decodeResult = Upgrade.MODULE_UPGRADE_ID_CODEC
-                        .decode(JsonOps.INSTANCE, instance.moduleData.get(Upgrade.UPGRADE_ID))
+                        .decode(JsonOps.INSTANCE, instance.data().get(Upgrade.UPGRADE_ID))
                         .result();
                 if (decodeResult.isPresent()) {
                     Map<ResourceLocation, Integer> upgradeMap = decodeResult.get().getFirst();
@@ -181,15 +180,14 @@ public class UpgradeEditView extends InteractAbleWidget {
             }
         }
 
-        // 🔑 Now build rows per module, but skip globally unique upgrades
         for (ModuleInstance instance : modules) {
             ConditionManager.ConditionContext ctx =
-                    ConditionManager.playerContext(instance, context.getPlayer(), instance.properties);
+                    ConditionManager.playerContext(instance, context.getPlayer(), instance.cache().getInitializedProperties());
 
             Map<ResourceLocation, Integer> upgradeMap = Map.of();
-            if (instance.moduleData.containsKey(Upgrade.UPGRADE_ID)) {
+            if (instance.data().containsKey(Upgrade.UPGRADE_ID)) {
                 var decodeResult = Upgrade.MODULE_UPGRADE_ID_CODEC
-                        .decode(JsonOps.INSTANCE, instance.moduleData.get(Upgrade.UPGRADE_ID))
+                        .decode(JsonOps.INSTANCE, instance.data().get(Upgrade.UPGRADE_ID))
                         .result();
                 if (decodeResult.isPresent()) {
                     upgradeMap = decodeResult.get().getFirst();
@@ -210,13 +208,14 @@ public class UpgradeEditView extends InteractAbleWidget {
                 Upgrade upgrade = entry.getValue();
                 int currentLevel = upgradeMap.getOrDefault(upgradeId, 0);
 
-                // 🔑 Skip if globally unique & already installed anywhere
-                if (upgrade.unique() && globallyInstalled.contains(upgradeId) && currentLevel == 0) {
+                if (upgrade.unique() &&
+                    globallyInstalled.contains(upgradeId) &&
+                    currentLevel == 0) {
                     continue;
                 }
 
                 if (upgrade.condition().isAllowed(ctx)
-                    && currentLevel < upgrade.max()
+                    && currentLevel <= upgrade.max()
                     && upgrade.isAllowed(existingUpgrades)
                     && ModuleTagProperty.getTags(instance).contains(upgrade.moduleTag())) {
 
@@ -230,7 +229,7 @@ public class UpgradeEditView extends InteractAbleWidget {
 
             if (!rowsForModule.isEmpty()) {
                 InteractAbleWidget moduleLabel = new InteractAbleWidget(getX() + 2, 0, getWidth() - 4, 16,
-                        Component.literal(instance.getModuleName().getString()).withStyle(style -> style.withBold(true))) {
+                        Component.literal(instance.cache().getModuleName().getString()).withStyle(style -> style.withBold(true))) {
                     @Override
                     public void renderWidget(GuiGraphics drawContext, int mouseX, int mouseY, float delta) {
                         drawContext.drawString(

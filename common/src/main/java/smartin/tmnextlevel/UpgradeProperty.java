@@ -2,6 +2,7 @@ package smartin.tmnextlevel;
 
 import com.google.gson.JsonElement;
 import com.mojang.serialization.JsonOps;
+import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -10,6 +11,7 @@ import smartin.miapi.blocks.ModularWorkBenchEntity;
 import smartin.miapi.craft.CraftAction;
 import smartin.miapi.modules.ItemModule;
 import smartin.miapi.modules.ModuleInstance;
+import smartin.miapi.modules.MutableModuleInstance;
 import smartin.miapi.modules.conditions.ConditionManager;
 import smartin.miapi.modules.properties.tag.ModuleTagProperty;
 import smartin.miapi.modules.properties.util.CraftingProperty;
@@ -28,19 +30,20 @@ public class UpgradeProperty implements CraftingProperty, ModuleProperty<Void> {
     public boolean shouldExecuteOnCraft(@Nullable ModuleInstance module, ModuleInstance root, ItemStack stack, CraftAction craftAction) {
         return true;
     }
+
     @Override
     public ItemStack preview(ItemStack old, ItemStack crafting, Player player, @Nullable ModularWorkBenchEntity bench, CraftAction craftAction, ItemModule module, List<ItemStack> inventory, Map<ResourceLocation, JsonElement> data) {
         ModuleInstance oldModule = craftAction.getModifyingModuleInstance(old);
         ModuleInstance nextModule = craftAction.getModifyingModuleInstance(crafting);
-        if(nextModule==null || oldModule==null){
+        if (nextModule == null || oldModule == null) {
             return crafting;
         }
 
         // decode upgrades from oldModule
         Map<ResourceLocation, Integer> oldUpgrades = Map.of();
-        if (oldModule.moduleData.containsKey(Upgrade.UPGRADE_ID)) {
+        if (oldModule.data().containsKey(Upgrade.UPGRADE_ID)) {
             var decodeResult = Upgrade.MODULE_UPGRADE_ID_CODEC
-                    .decode(JsonOps.INSTANCE, oldModule.moduleData.get(Upgrade.UPGRADE_ID))
+                    .decode(JsonOps.INSTANCE, oldModule.data().get(Upgrade.UPGRADE_ID))
                     .result();
             if (decodeResult.isPresent()) {
                 oldUpgrades = decodeResult.get().getFirst();
@@ -49,9 +52,9 @@ public class UpgradeProperty implements CraftingProperty, ModuleProperty<Void> {
 
 // decode upgrades from nextModule
         Map<ResourceLocation, Integer> nextUpgrades = new HashMap<>();
-        if (nextModule.moduleData.containsKey(Upgrade.UPGRADE_ID)) {
+        if (nextModule.data().containsKey(Upgrade.UPGRADE_ID)) {
             var decodeResult = Upgrade.MODULE_UPGRADE_ID_CODEC
-                    .decode(JsonOps.INSTANCE, nextModule.moduleData.get(Upgrade.UPGRADE_ID))
+                    .decode(JsonOps.INSTANCE, nextModule.data().get(Upgrade.UPGRADE_ID))
                     .result();
             if (decodeResult.isPresent()) {
                 nextUpgrades = new HashMap<>(decodeResult.get().getFirst());
@@ -59,7 +62,7 @@ public class UpgradeProperty implements CraftingProperty, ModuleProperty<Void> {
         }
 
         ConditionManager.ConditionContext ctx =
-                ConditionManager.playerContext(nextModule, player, nextModule.properties);
+                ConditionManager.playerContext(nextModule, player, nextModule.cache().getInitializedProperties());
 
         List<Upgrade> existingUpgrades = new ArrayList<>();
         for (ResourceLocation existingId : nextUpgrades.keySet()) {
@@ -95,9 +98,10 @@ public class UpgradeProperty implements CraftingProperty, ModuleProperty<Void> {
             }
         }
 
-// save back into nextModule
-        nextModule.moduleData.put(Upgrade.UPGRADE_ID,
+        MutableModuleInstance mutableModuleInstance = nextModule.asMutable();
+        mutableModuleInstance.setData(Upgrade.UPGRADE_ID,
                 Upgrade.MODULE_UPGRADE_ID_CODEC.encodeStart(JsonOps.INSTANCE, nextUpgrades).getOrThrow());
+        mutableModuleInstance.toRecord().writeToItem(crafting);
 
 
         return crafting;
