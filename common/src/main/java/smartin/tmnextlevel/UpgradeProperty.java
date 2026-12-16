@@ -7,6 +7,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.Nullable;
+import smartin.miapi.blocks.IModularWorkbench;
 import smartin.miapi.blocks.ModularWorkBenchEntity;
 import smartin.miapi.craft.CraftAction;
 import smartin.miapi.modules.ItemModule;
@@ -31,15 +32,13 @@ public class UpgradeProperty implements CraftingProperty, ModuleProperty<Void> {
         return true;
     }
 
-    @Override
-    public ItemStack preview(ItemStack old, ItemStack crafting, Player player, @Nullable ModularWorkBenchEntity bench, CraftAction craftAction, ItemModule module, List<ItemStack> inventory, Map<ResourceLocation, JsonElement> data) {
+    @Override public ItemStack preview(ItemStack old, ItemStack crafting, Player player, IModularWorkbench bench, CraftAction craftAction, ItemModule module, List<ItemStack> inventory, Map<ResourceLocation, JsonElement> data) {
         ModuleInstance oldModule = craftAction.getModifyingModuleInstance(old);
         ModuleInstance nextModule = craftAction.getModifyingModuleInstance(crafting);
         if (nextModule == null || oldModule == null) {
             return crafting;
         }
 
-        // decode upgrades from oldModule
         Map<ResourceLocation, Integer> oldUpgrades = Map.of();
         if (oldModule.data().containsKey(Upgrade.UPGRADE_ID)) {
             var decodeResult = Upgrade.MODULE_UPGRADE_ID_CODEC
@@ -50,7 +49,6 @@ public class UpgradeProperty implements CraftingProperty, ModuleProperty<Void> {
             }
         }
 
-// decode upgrades from nextModule
         Map<ResourceLocation, Integer> nextUpgrades = new HashMap<>();
         if (nextModule.data().containsKey(Upgrade.UPGRADE_ID)) {
             var decodeResult = Upgrade.MODULE_UPGRADE_ID_CODEC
@@ -72,7 +70,6 @@ public class UpgradeProperty implements CraftingProperty, ModuleProperty<Void> {
             }
         }
 
-// Try to apply each upgrade from oldModule
         for (Map.Entry<ResourceLocation, Integer> entry : oldUpgrades.entrySet()) {
             ResourceLocation upgradeId = entry.getKey();
             int level = entry.getValue();
@@ -82,13 +79,11 @@ public class UpgradeProperty implements CraftingProperty, ModuleProperty<Void> {
 
             int currentLevel = nextUpgrades.getOrDefault(upgradeId, 0);
 
-            // Check if we can apply it
             if (upgrade.condition().isAllowed(ctx)
                 && currentLevel < upgrade.max()
                 && upgrade.isAllowed(existingUpgrades)
                 && ModuleTagProperty.getTags(nextModule).contains(upgrade.moduleTag())) {
 
-                // clamp to max
                 int newLevel = Math.max(currentLevel, level);
                 nextUpgrades.put(upgradeId, newLevel);
 

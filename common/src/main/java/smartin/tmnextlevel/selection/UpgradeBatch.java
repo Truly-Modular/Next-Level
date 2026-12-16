@@ -41,7 +41,7 @@ public record UpgradeBatch(List<UpgradeSelection> selections) {
         ModuleInstance moduleInstance = ItemModule.getModules(stack).copy();
         moduleInstance.writeToItem(stack);
 
-        int currentXp = UpgradeEditOption.getItemXP(stack);
+        int currentXp = Upgrade.getItemXP(stack);
         int totalLevel = UpgradeEditOption.getTotalUpgradeLevel(stack);
         if (selections().isEmpty()) {
             return stack;
@@ -100,7 +100,7 @@ public record UpgradeBatch(List<UpgradeSelection> selections) {
         }
 
         // Update XP on the stack
-        UpgradeEditOption.setItemXP(stack, currentXp);
+        Upgrade.setItemXP(stack, currentXp);
         // Refresh components
         ComponentApplyProperty.updateItemStack(stack, player.registryAccess());
 

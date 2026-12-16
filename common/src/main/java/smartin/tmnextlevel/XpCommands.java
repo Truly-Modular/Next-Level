@@ -32,7 +32,7 @@ public class XpCommands {
         if (context.getSource().isPlayer()) {
             ItemStack itemStack = context.getSource().getPlayer().getItemInHand(InteractionHand.MAIN_HAND);
             if (ModularItem.isModularItem(itemStack)) {
-                itemStack.update(Upgrade.COMPONENT, 0, (integer -> level));
+                itemStack.update(Upgrade.XP_COMPONENT, 0.0, (old -> (double)level));
                 context.getSource().sendSuccess(() -> Component.literal("Set Xp Level to " + level), false);
                 return 1;
             }

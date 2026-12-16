@@ -10,6 +10,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import smartin.miapi.item.modular.ModularItem;
+import smartin.tmnextlevel.Upgrade;
 import smartin.tmnextlevel.UpgradeEditOption;
 
 import java.util.function.Consumer;
@@ -28,7 +29,7 @@ public abstract class ItemstackMixin {
         ItemStack stack = (ItemStack) (Object) this;
         if (ModularItem.isModularItem(stack) && serverPlayer != null) {
             int usedLevels = UpgradeEditOption.getTotalUpgradeLevel(stack);
-            int oldXP = getItemXP(stack);
+            int oldXP = Upgrade.getItemXP(stack);
             int newXp = damage + oldXP;
 
             if (spendAbleLevel(usedLevels, oldXP) < spendAbleLevel(usedLevels, newXp)) {

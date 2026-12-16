@@ -7,14 +7,14 @@ import com.mojang.serialization.JsonOps;
 import com.redpxnda.nucleus.config.ConfigBuilder;
 import com.redpxnda.nucleus.config.ConfigManager;
 import com.redpxnda.nucleus.config.ConfigType;
+import com.redpxnda.nucleus.facet.FacetKey;
+import com.redpxnda.nucleus.facet.entity.SimpleEntityFacet;
 import dev.architectury.event.events.common.CommandRegistrationEvent;
 import dev.architectury.event.events.common.LifecycleEvent;
 import io.netty.handler.codec.DecoderException;
 import net.minecraft.resources.ResourceLocation;
 import smartin.miapi.Miapi;
 import smartin.miapi.datapack.ReloadHandlerBuilder;
-import smartin.miapi.datapack.ReloadHelpers;
-import smartin.miapi.events.MiapiEvents;
 import smartin.miapi.item.modular.PropertyResolver;
 import smartin.miapi.item.modular.StatResolver;
 import smartin.miapi.modules.PropertyHolder;
@@ -29,6 +29,10 @@ import java.util.concurrent.atomic.AtomicReference;
 
 public final class Tmnextlevel {
     public static final String MOD_ID = "tmnextlevel";
+    public static NextLevelConfig CONFIG = new NextLevelConfig();
+    public static FacetKey<SimpleEntityFacet<CoveredDistanceFacet>> FACET = SimpleEntityFacet.createSimple(Miapi.id("",""),CoveredDistanceFacet.CODEC)
+            .syncToClientsOnSet(false)
+            .build(new CoveredDistanceFacet());
 
     public static void init() {
         ReloadHandlerBuilder
@@ -57,14 +61,9 @@ public final class Tmnextlevel {
             }
             return 0;
         });
-        RegistryInventory.COMPONENT_TYPE_REGISTRAR.register(Miapi.id("module_upgrade_xp"), () -> Upgrade.COMPONENT);
-        MiapiEvents.MODULAR_ITEM_DAMAGE.register(
-                (damage, itemStack, level) ->
-                        itemStack.update(Upgrade.COMPONENT, 0, (old) -> old + damage));
+        RegistryInventory.COMPONENT_TYPE_REGISTRAR.register(Miapi.id("module_upgrade_xp"), () -> Upgrade.XP_COMPONENT);
 
-
-
-        LifecycleEvent.SETUP.register(()->{
+        LifecycleEvent.SETUP.register(() -> {
             PropertyResolver.register(Miapi.id(MOD_ID, "upgrade"), (moduleInstance, oldMap) -> {
                 AtomicReference<Map<ModuleProperty<?>, Object>> map = new AtomicReference<>(new ConcurrentHashMap<>(oldMap));
                 var json = moduleInstance.data().get(Upgrade.UPGRADE_ID);
@@ -107,6 +106,7 @@ public final class Tmnextlevel {
                         .fileLocation("tm_next_level")
                         .creator(NextLevelConfig::new)
                         .updateListener((s) -> {
+                            CONFIG = s;
                             Expression nextExpression = new Expression(s.levelToXp);
                             try {
                                 for (int x = 0; x < 100; x++) {
@@ -118,5 +118,7 @@ public final class Tmnextlevel {
                             Upgrade.expression = nextExpression;
                         })
                         .build());
+        XpGainManager.setupXPGain();
     }
+
 }

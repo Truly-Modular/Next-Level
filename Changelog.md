@@ -1,5 +1,10 @@
 ## 1.0 Truly Modular Next Level
-  - xp gain system based on durability loss
+  - Xp can be gained by (and configured in its config by:
+    - durability loss
+    - damage taken
+    - damage dealt
+    - distance traveled
+    - blocks mined
   - **Arsenal**
   - Weapons 
     - sharp (damage)

@@ -6,7 +6,9 @@
     "client": [
     ],
     "mixins": [
-        "ItemstackMixin"
+        "ItemstackMixin",
+        "ServerPlayerAccessor",
+        "ServerPlayerMixin"
     ],
     "injectors": {
         "defaultRequire": 1

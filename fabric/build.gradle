@@ -62,7 +62,7 @@ dependencies {
     modApi( "com.github.Truly-Modular.Modular-Item-API:Truly-Modular-miapi-fabric:${rootProject.miapi_version}")
 
     modRuntimeOnly "maven.modrinth:truly-modular-arsenal:2.3-1.21-fabric"
-    modRuntimeOnly "maven.modrinth:nucleus-editor:1.0.0-fabric"
+    //modRuntimeOnly "maven.modrinth:nucleus-editor:1.0.0-fabric"
 
     common(project(path: ':common', configuration: 'namedElements')) { transitive false }
     shadowBundle project(path: ':common', configuration: 'transformProductionFabric')

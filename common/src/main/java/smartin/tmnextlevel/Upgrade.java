@@ -10,7 +10,9 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.ExtraCodecs;
+import net.minecraft.world.item.ItemStack;
 import smartin.miapi.Miapi;
+import smartin.miapi.item.modular.StatResolver;
 import smartin.miapi.modules.PropertyHolder;
 import smartin.miapi.modules.conditions.ConditionManager;
 import smartin.miapi.modules.conditions.ModuleCondition;
@@ -49,9 +51,9 @@ public record Upgrade(
     public static final Codec<Map<ResourceLocation, Integer>> MODULE_UPGRADE_ID_CODEC =
             Codec.unboundedMap(ResourceLocation.CODEC, INT_CODEC);
 
-    public static DataComponentType<Integer> COMPONENT = DataComponentType.<Integer>builder()
-            .persistent(ExtraCodecs.NON_NEGATIVE_INT)
-            .networkSynchronized(ByteBufCodecs.VAR_INT).build();
+    public static DataComponentType<Double> XP_COMPONENT = DataComponentType.<Double>builder()
+            .persistent(Codec.DOUBLE)
+            .networkSynchronized(ByteBufCodecs.DOUBLE).build();
 
     public static Expression expression = new Expression("(x^2)*10+100");
 
@@ -79,5 +81,13 @@ public record Upgrade(
 
     public boolean isAllowed(Collection<Upgrade> upgrades) {
         return upgrades.stream().filter(upgrade -> incompatible().contains(upgrade.getID())).findAny().isEmpty();
+    }
+
+    public static int getItemXP(ItemStack stack) {
+        return (int) Math.floor( stack.getOrDefault(Upgrade.XP_COMPONENT, 0.0));
+    }
+
+    public static void setItemXP(ItemStack stack, int newXP) {
+        stack.set(Upgrade.XP_COMPONENT, Math.max(newXP, 0.0));
     }
 }

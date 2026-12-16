@@ -32,4 +32,3 @@ public record UpgradeSelection(List<String> slotLocation, ResourceLocation upgra
         return SlotProperty.findSlot(itemStack, slotLocation).map(a -> a.inSlot);
     }
 }
-

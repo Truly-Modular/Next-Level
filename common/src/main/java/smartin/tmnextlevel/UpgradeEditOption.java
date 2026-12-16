@@ -3,7 +3,9 @@ package smartin.tmnextlevel;
 import com.mojang.serialization.JsonOps;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
+import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -41,7 +43,6 @@ public class UpgradeEditOption implements EditOption {
 
     @Override
     public ItemStack preview(FriendlyByteBuf buffer, EditContext editContext) {
-        // Decode a full batch instead of a single selection
         UpgradeBatch batch = UpgradeBatch.STREAM_CODEC.decode(buffer);
         return batch.apply(editContext.getItemstack(), editContext.getPlayer(), editContext);
     }
@@ -99,13 +100,11 @@ public class UpgradeEditOption implements EditOption {
     public InteractAbleWidget getGui(int x, int y, int width, int height, EditContext editContext) {
         return new UpgradeEditView(x, y, width, height, editContext,
                 (batch) -> {
-                    // send batch to preview
                     FriendlyByteBuf buffer = Networking.createBuffer();
                     UpgradeBatch.STREAM_CODEC.encode(buffer, batch);
                     editContext.preview(buffer);
                 },
                 (batch) -> {
-                    // send batch to craft/apply
                     FriendlyByteBuf buffer = Networking.createBuffer();
                     UpgradeBatch.STREAM_CODEC.encode(buffer, batch);
                     editContext.craft(buffer);
@@ -116,15 +115,6 @@ public class UpgradeEditOption implements EditOption {
     @Environment(EnvType.CLIENT)
     public InteractAbleWidget getIconGui(int x, int y, int width, int height, Consumer<EditOption> select, Supplier<EditOption> getSelected) {
         return new EditOptionIcon(x, y, width, height, select, getSelected, Miapi.id("tmnextlevel", "textures/gui/background.png"), 0, 0, 64, 64, "miapi.ui.edit_option.hover.upgrade", this);
-    }
-
-
-    public static int getItemXP(ItemStack stack) {
-        return stack.getOrDefault(Upgrade.COMPONENT, 0);
-    }
-
-    public static void setItemXP(ItemStack stack, int newXP) {
-        stack.set(Upgrade.COMPONENT, Math.max(newXP, 0));
     }
 
     public static int getTotalUpgradeLevel(ItemStack stack) {
@@ -143,5 +133,14 @@ public class UpgradeEditOption implements EditOption {
             }
         }
         return total;
+    }
+
+    @Override
+    public void renderIcon(GuiGraphics drawContext, boolean isSelected, int x, int y, float delta) {
+        drawContext.blit(Miapi.id("tmnextlevel", "textures/gui/background.png"), x, y, 0, 0, 18, 18, 64, 64);
+    }
+
+    @Override public Component getHoverName() {
+        return Component.translatable("miapi.ui.edit_option.hover.upgrade");
     }
 }

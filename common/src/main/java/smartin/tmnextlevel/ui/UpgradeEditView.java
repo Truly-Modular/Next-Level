@@ -55,11 +55,10 @@ public class UpgradeEditView extends InteractAbleWidget {
         this.onChange = onChange;
         this.onCraft = onCraft;
 
-        this.scrollList = new ScrollList(x, y, width, height - 24, upgradeWidgets);
+        this.scrollList = new ScrollList(x, y, width, height - 18, upgradeWidgets);
         this.addChild(scrollList);
 
-        // Fetch XP & points
-        this.availableXP = getItemXP(context.getItemstack());
+        this.availableXP = Upgrade.getItemXP(context.getItemstack());
         this.usedLevels = UpgradeEditOption.getTotalUpgradeLevel(context.getItemstack());
 
         int xp = availableXP;
@@ -80,21 +79,19 @@ public class UpgradeEditView extends InteractAbleWidget {
         availablePoints = points;
         currentLVLXp = xp;
 
-        // Points display
         this.addChild(new ScrollingTextWidget(x + 4, y + height - 13, width, Component.translatable("tmnextlevel.ui.points", points)));
 
-        // XP progress bar
         int simulatedFinal = simulatedLevel;
         int costForNext = Upgrade.xpCost(simulatedFinal);
         int progress = (int) (((costForNext - xpToNextPoint) / (double) costForNext) * 100);
         ScrollingTextWidget secondTextWidget = new ScrollingTextWidget(
-                x + width - 84, y + height - 13, 30,
+                x + width - 84, y + height - 14, 30,
                 Component.translatable("tmnextlevel.ui.progress", progress)
         );
         secondTextWidget.setOrientation(ScrollingTextWidget.Orientation.CENTERED);
         secondTextWidget.hasTextShadow = false;
         secondTextWidget.textColor = Color.BLACK.abgr();
-        this.addChild(new InteractAbleWidget(x + width - 84, y + height - 15, 30, 12, Component.literal("")) {
+        this.addChild(new InteractAbleWidget(x + width - 84, y + height - 14, 30, 12, Component.literal("")) {
             @Override
             public void renderWidget(GuiGraphics drawContext, int mouseX, int mouseY, float delta) {
                 int barWidth = (int) (progress / 100.0 * 30);
@@ -106,7 +103,7 @@ public class UpgradeEditView extends InteractAbleWidget {
             }
         });
         ScrollingTextWidget widget = new ScrollingTextWidget(
-                x + width - 84, y + height - 13, 30,
+                x + width - 84, y + height - 12, 30,
                 Component.translatable("tmnextlevel.ui.progress", progress)
         );
         widget.setOrientation(ScrollingTextWidget.Orientation.CENTERED);
@@ -116,7 +113,7 @@ public class UpgradeEditView extends InteractAbleWidget {
         populateUpgrades();
 
         // Apply button
-        SimpleButton<Void> applyButton = new SimpleButton<>(x + width - 45, y + height - 18, 40, 16,
+        SimpleButton<Void> applyButton = new SimpleButton<>(x + width - 45, y + height - 17, 40, 16,
                 Component.translatable("miapi.ui.apply"), null, callback -> {
             List<UpgradeSelection> selections = collectSelections();
             UpgradeBatch batch = new UpgradeBatch(selections);
@@ -228,7 +225,7 @@ public class UpgradeEditView extends InteractAbleWidget {
             }
 
             if (!rowsForModule.isEmpty()) {
-                InteractAbleWidget moduleLabel = new InteractAbleWidget(getX() + 2, 0, getWidth() - 4, 16,
+                InteractAbleWidget moduleLabel = new InteractAbleWidget(getX(), 0, getWidth() - 4, 11,
                         Component.literal(instance.cache().getModuleName().getString()).withStyle(style -> style.withBold(true))) {
                     @Override
                     public void renderWidget(GuiGraphics drawContext, int mouseX, int mouseY, float delta) {
@@ -236,7 +233,7 @@ public class UpgradeEditView extends InteractAbleWidget {
                                 Minecraft.getInstance().font,
                                 getMessage(),
                                 getX() + 2,
-                                getY() + 4,
+                                getY() + 2,
                                 0xFFFFFF,
                                 false
                         );
@@ -250,18 +247,10 @@ public class UpgradeEditView extends InteractAbleWidget {
         scrollList.setList(upgradeWidgets);
     }
 
-
-
-    // Dummy method for XP until implemented properly
-    private int getItemXP(ItemStack stack) {
-        return stack.getOrDefault(Upgrade.COMPONENT, 0);
-    }
-
     @Override
     public void renderWidget(GuiGraphics drawContext, int mouseX, int mouseY, float delta) {
         super.renderWidget(drawContext, mouseX, mouseY, delta);
 
-        // Fire preview every frame if something changed
         List<UpgradeSelection> selections = collectSelections();
         UpgradeBatch batch = new UpgradeBatch(selections);
         if (!batch.equals(lastBatch)) {
